@@ -1,5 +1,7 @@
 # Camera Share / Print (Nosyaj)
 
+Repository: https://github.com/Json-Files/nosyaj-camera-share-print (main branch).
+
 Android app scaffold for the PRO 3 / PRO 3L core workflow:
 
 Open app > open camera > capture > preview > Share or Print > Android system interface.
