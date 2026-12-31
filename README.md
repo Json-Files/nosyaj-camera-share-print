@@ -1,4 +1,4 @@
-# Camera Share / Print (Nosyaj)
+# Camera Share / Print
 
 Repository: https://github.com/Json-Files/nosyaj-camera-share-print (main branch).
 
