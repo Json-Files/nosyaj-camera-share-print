@@ -3,9 +3,12 @@ package com.nosyaj.app
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
+import android.media.ExifInterface
 import android.graphics.pdf.PdfDocument
 import android.os.Bundle
 import android.print.PageRange
@@ -52,6 +55,44 @@ class NativeBridge(
   private fun findCapture(name: String): File? {
     if (name.isEmpty() || name.contains('/') || name.contains('\\')) return null
     return File(captureDir(), name).takeIf { it.exists() }
+  }
+
+  // Decode a photo and apply its EXIF rotation tag so phone photos print upright.
+  private fun decodeOriented(file: File): Bitmap? {
+    val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+    val orientation = try {
+      @Suppress("DEPRECATION")
+      ExifInterface(file.absolutePath).getAttributeInt(
+        ExifInterface.TAG_ORIENTATION,
+        ExifInterface.ORIENTATION_NORMAL
+      )
+    } catch (e: Exception) {
+      ExifInterface.ORIENTATION_NORMAL
+    }
+    val matrix = Matrix()
+    when (orientation) {
+      ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+      ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+      ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+      ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+      ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+      ExifInterface.ORIENTATION_TRANSPOSE -> {
+        matrix.postRotate(90f)
+        matrix.postScale(-1f, 1f)
+      }
+      ExifInterface.ORIENTATION_TRANSVERSE -> {
+        matrix.postRotate(270f)
+        matrix.postScale(-1f, 1f)
+      }
+      else -> return bitmap
+    }
+    return try {
+      val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+      if (rotated !== bitmap) bitmap.recycle()
+      rotated
+    } catch (e: Exception) {
+      bitmap
+    }
   }
 
   @JavascriptInterface
@@ -208,7 +249,7 @@ class NativeBridge(
                 callback.onWriteCancelled()
                 return
               }
-              val bitmap = BitmapFactory.decodeFile(file.absolutePath)
+              val bitmap = decodeOriented(file)
                 ?: throw IllegalStateException("Cannot read page ${index + 1}.")
               // Landscape photos get a landscape page.
               val landscape = bitmap.width > bitmap.height

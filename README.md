@@ -22,6 +22,7 @@ Open app > open camera > capture > preview > Share or Print > Android system int
   - Fill page: fill the page and cut the edges.
   - Actual size (96 DPI): 1 image pixel = 1/96 inch. Overflow is cut by the page edge.
 - Landscape photos use a landscape page. Each photo is one PDF page.
+- The photo's EXIF rotation tag is applied before printing, so phone photos print upright and the landscape check uses the rotated image size.
 - The paper setting is remembered in `localStorage`.
 
 ## Screens
@@ -88,13 +89,14 @@ adb install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-u
 
 ## Tested on the emulator
 
-Android 15 emulator (test35), December 30, 2026.
+Android 15 emulator (test35), December 30 and 31, 2026.
 
 - Captured 3 photos into one folder; Pages showed 3 thumbnails.
-- Custom 100 x 150 mm paper, 3 pages: the Android print preview opened with 3 pages. Saved PDF checks: page 283 x 425 pt; Fit drew 283 x 377 pt centered; Fill drew the full 283 x 425 pt page; Actual size drew 1044 x 1392 pt (0.75 pt per pixel).
+- Custom 100 x 150 mm paper: the Android print preview opened with one page per photo. Earlier saved PDF checks: the app PDF was 283 x 425 pt; Fit drew 283 x 377 pt centered; Fill drew the full 283 x 425 pt page; Actual size drew 1044 x 1392 pt (0.75 pt per pixel).
+- EXIF rotation (December 31 build): a test photo with EXIF Orientation 6 (raw 1856 x 1392) now prints upright on a portrait page; the saved PDF page image was 1392 x 1856. A landscape photo (raw 1000 x 1392, EXIF Orientation 8) got a landscape page; the saved PDF page image was 1392 x 1000. The emulator camera writes Orientation 1, so these two test photos were put in the app folder with a desktop tool for the check.
 - Custom width 5 mm: error shows and Print all is disabled.
 - Cancel capture shows "No photo captured.". Share opens the Android chooser. Clear folder deletes the batch files.
-- Not yet tested: a real printer, a landscape photo, and a real device.
+- Not yet tested: a real printer and a real device.
 
 ## Limits
 
